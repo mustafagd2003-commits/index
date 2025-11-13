@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>mjs — معرض صور متحرك وفخم</title>
+
+<style>
+  :root{
+    --bg-dark: #06080a;
+    --panel: rgba(255,255,255,0.03);
+    --glass: rgba(255,255,255,0.04);
+    --accent: #d4af37;
+    --muted: #b9c4d0;
+    --radius: 14px;
+    font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  }
+
+  html,body{ height:100%; margin:0; background: radial-gradient(1200px 600px at 10% 10%, rgba(212,175,55,0.06), transparent 5%), linear-gradient(180deg,#041018 0%, #071016 100%); color:#eaf0f8; direction:rtl; -webkit-font-smoothing:antialiased; }
+
+  /* ---------- Header / Hero slider ---------- */
+  header{
+    max-width:1300px; margin:18px auto; padding:18px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .logo{ width:64px; height:64px; border-radius:12px; background: linear-gradient(180deg,#d4af37,#b98f1b); display:grid; place-items:center; color:#041018; font-weight:900; font-size:20px; box-shadow:0 10px 30px rgba(0,0,0,0.6); }
+  h1{ margin:0; font-size:20px; }
+  p.sub{ margin:0; color:var(--muted); font-size:13px; }
+
+  .hero{
+    max-width:1300px; margin: 6px auto 26px; position:relative; overflow:hidden; border-radius:18px; padding:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.18));
+    border:1px solid rgba(255,255,255,0.03);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+
+  /* simple autoplay carousel (sliding band) */
+  .carousel-wrap{ position:relative; height:220px; overflow:hidden; border-radius:12px; }
+  .carousel{
+    display:flex; gap:14px; align-items:center;
+    animation: scrollLeft 30s linear infinite;
+    padding:12px;
+  }
+  .carousel .item{ flex:0 0 auto; width:360px; height:196px; border-radius:12px; overflow:hidden; position:relative; box-shadow:0 8px 30px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.04); cursor:zoom-in; }
+  .carousel img{ width:100%; height:100%; object-fit:cover; display:block; transform:scale(1); transition:transform 600ms; }
+  .carousel .item:hover img{ transform:scale(1.06); }
+  @keyframes scrollLeft{
+    0%{ transform: translateX(0); }
+    100%{ transform: translateX(-50%); } /* ensure duplicated items for seamless loop */
+  }
+
+  /* ---------- Main gallery ---------- */
+  main{ max-width:1300px; margin: 18px auto 80px; padding:18px; }
+
+  .controls{ display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+  .btn{ background:transparent;border:1px solid rgba(255,255,255,0.06); padding:10px 14px;border-radius:10px;color:var(--muted); cursor:pointer; font-weight:700; backdrop-filter: blur(6px); }
+  .btn.primary{ background: linear-gradient(90deg, rgba(212,175,55,0.12), rgba(212,175,55,0.06)); color:var(--accent); border:1px solid rgba(212,175,55,0.18); }
+
+  .gallery{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap:18px;
+  }
+
+  /* كل كارد له تأثير سباحة خفيف (floating) مع اختلاف السرعات */
+  .card{
+    position:relative; overflow:hidden; border-radius:16px; min-height:160px; cursor:zoom-in;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2));
+    border:1px solid rgba(255,255,255,0.025);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+    transition: transform 350ms cubic-bezier(.2,.9,.3,1), box-shadow 350ms;
+  }
+  .card:hover{ transform: translateY(-10px) scale(1.02); box-shadow: 0 28px 60px rgba(0,0,0,0.75), 0 0 30px rgba(212,175,55,0.05); }
+
+  .card img{ width:100%; height:100%; object-fit:cover; display:block; transition: transform 700ms ease, filter 500ms ease; }
+  .card:hover img{ transform: scale(1.06); filter: saturate(1.05) contrast(1.03); }
+
+  .meta{ position:absolute; left:0; right:0; bottom:0; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.56)); color:#fff; }
+  .meta .title{ font-weight:800; font-size:14px; }
+  .meta .tag{ font-size:12px; color:var(--muted); }
+
+  /* floating animations variations */
+  @keyframes float1 { 0%{ transform: translateY(0px); } 50%{ transform: translateY(-8px); } 100%{ transform: translateY(0px); } }
+  @keyframes float2 { 0%{ transform: translateY(0px) rotateZ(0deg); } 50%{ transform: translateY(-6px) rotateZ(-0.6deg); } 100%{ transform: translateY(0px) rotateZ(0deg); } }
+  @keyframes float3 { 0%{ transform: translateY(0px) scale(1); } 50%{ transform: translateY(-10px) scale(1.01); } 100%{ transform: translateY(0px) scale(1); } }
+
+  .f1{ animation: float1 6s ease-in-out infinite; }
+  .f2{ animation: float2 8s ease-in-out infinite; }
+  .f3{ animation: float3 7s ease-in-out infinite; }
+
+  /* بعض الصور تتأخر بالبدء بحيث الحركة غير متزامنة */
+  .card[data-fdelay="1"]{ animation-delay: 0s; }
+  .card[data-fdelay="2"]{ animation-delay: 0.9s; }
+  .card[data-fdelay="3"]{ animation-delay: 1.6s; }
+  .card[data-fdelay="4"]{ animation-delay: 2.4s; }
+
+  /* Lightbox / Modal */
+  .lightbox{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background: linear-gradient(180deg, rgba(6,8,10,0.86), rgba(2,4,6,0.95)); z-index:1200; padding:28px; }
+  .lightbox.open{ display:flex; }
+  .lightbox .inner{ max-width:1100px; width:100%; max-height:92vh; display:flex; flex-direction:column; gap:12px; }
+  .lightbox img{ width:100%; height:calc(92vh - 140px); object-fit:contain; border-radius:12px; }
+  .lightbox .info{ display:flex; align-items:center; justify-content:space-between; color:var(--muted); gap:10px; }
+
+  .icon{ display:inline-grid; place-items:center; width:44px; height:44px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.04); cursor:pointer; color:var(--muted); font-weight:700; }
+
+  .nav-side{ position:absolute; top:50%; transform:translateY(-50%); width:64px;height:64px;border-radius:12px; display:grid; place-items:center; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.2)); border:1px solid rgba(255,255,255,0.03); box-shadow:0 10px 30px rgba(0,0,0,0.6); cursor:pointer; color:var(--muted); font-size:28px; }
+  .nav-side.left{ left:18px; } .nav-side.right{ right:18px; }
+
+  /* responsiveness */
+  @media (max-width:900px){
+    .carousel .item{ width:300px; height:170px; }
+    .hero{ padding:8px; }
+  }
+  @media (max-width:600px){
+    header{ padding:12px; }
+    .carousel-wrap{ height:140px; }
+    .carousel .item{ width:260px; height:120px; }
+    .nav-side{ display:none; }
+  }
+
+  footer{ text-align:center; color:var(--muted); padding:36px 16px 80px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">mjs</div>
+    <div>
+      <h1>mjs — معرض متحرك</h1>
+      <p class="sub">شبكة صور متحركة • اضغط للتكبير • اسحب للتنقل</p>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;align-items:center;">
+    <button class="btn primary" onclick="shuffleGallery()">خلط العرض</button>
+    <button class="btn" onclick="toggleAuto()">إيقاف/تشغيل السلايدر</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="carousel-wrap" id="carouselWrap">
+    <!-- نكرر العناصر مرتين لعمل حلقة سلسة -->
+    <div class="carousel" id="carousel">
+      <!-- Items (استبدل الروابط براحتك) -->
+      <div class="item" data-src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=60&w=800&auto=format&fit=crop" alt="جبل">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=60&w=800&auto=format&fit=crop" alt="مدينة">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=60&w=800&auto=format&fit=crop" alt="بحر">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=60&w=800&auto=format&fit=crop" alt="نجوم">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=60&w=800&auto=format&fit=crop" alt="معمار">
+      </div>
+
+      <!-- duplicate for seamless loop -->
+      <div class="item" data-src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=60&w=800&auto=format&fit=crop" alt="جبل">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=60&w=800&auto=format&fit=crop" alt="مدينة">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=60&w=800&auto=format&fit=crop" alt="بحر">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=60&w=800&auto=format&fit=crop" alt="نجوم">
+      </div>
+      <div class="item" data-src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=1600&auto=format&fit=crop">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=60&w=800&auto=format&fit=crop" alt="معمار">
+      </div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <div class="controls">
+    <button class="btn" onclick="shuffleGallery()">خلط العرض</button>
+    <button class="btn" onclick="applyGoldFilter()">فلتر ذهبي</button>
+    <button class="btn" onclick="removeFilters()">إزالة الفلاتر</button>
+  </div>
+
+  <section class="gallery" id="gallery">
+    <!-- 20 كارد — كل واحد فيه data-src للصورة الكبيرة -->
+    <!-- كل عنصر معيّن بفئة حركة مختلفة (f1,f2,f3) وبـ data-fdelay ليأخذ تأخير مختلف -->
+    <div class="card f1" data-fdelay="1" data-title="جبل هادئ" data-src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=60&w=800&auto=format&fit=crop" alt="جبل">
+      <div class="meta"><div><div class="title">جبل هادئ</div><div class="tag">طبيعة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f2" data-fdelay="2" data-title="مدينة ليلية" data-src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?q=60&w=800&auto=format&fit=crop" alt="مدينة">
+      <div class="meta"><div><div class="title">مدينة ليلية</div><div class="tag">تصوير ليلي</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f3" data-fdelay="3" data-title="غروب وبحر" data-src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=60&w=800&auto=format&fit=crop" alt="بحر">
+      <div class="meta"><div><div class="title">غروب وبحر</div><div class="tag">منظر</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f1" data-fdelay="4" data-title="خضرة" data-src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=60&w=800&auto=format&fit=crop" alt="خضرة">
+      <div class="meta"><div><div class="title">خضرة</div><div class="tag">غابات</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f2" data-fdelay="1" data-title="تصميم معمارى" data-src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=60&w=800&auto=format&fit=crop" alt="معمار">
+      <div class="meta"><div><div class="title">معمار</div><div class="tag">هندسة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f3" data-fdelay="2" data-title="سماء مرصعة" data-src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=60&w=800&auto=format&fit=crop" alt="نجوم">
+      <div class="meta"><div><div class="title">سماء ليلية</div><div class="tag">نجوم</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f1" data-fdelay="3" data-title="طريق مفتوح" data-src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=60&w=800&auto=format&fit=crop" alt="طريق">
+      <div class="meta"><div><div class="title">طريق مفتوح</div><div class="tag">سفر</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f2" data-fdelay="4" data-title="تفاصيل قريبة" data-src="https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1494526585095-c41746248156?q=60&w=800&auto=format&fit=crop" alt="تفاصيل">
+      <div class="meta"><div><div class="title">تفاصيل</div><div class="tag">قريب</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f3" data-fdelay="1" data-title="منظر ساحر" data-src="https://images.unsplash.com/photo-1470770903676-69b98201ea1c?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1470770903676-69b98201ea1c?q=60&w=800&auto=format&fit=crop" alt="منظر">
+      <div class="meta"><div><div class="title">منظر ساحر</div><div class="tag">طبيعة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <!-- نصف آخر -->
+    <div class="card f1" data-fdelay="2" data-title="بحيرة صباح" data-src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=60&w=800&auto=format&fit=crop" alt="بحيرة">
+      <div class="meta"><div><div class="title">بحيرة صباح</div><div class="tag">هدوء</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f2" data-fdelay="3" data-title="قمة" data-src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=60&w=800&auto=format&fit=crop" alt="قمة">
+      <div class="meta"><div><div class="title">قمة</div><div class="tag">مغامرة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f3" data-fdelay="4" data-title="موجة" data-src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=60&w=800&auto=format&fit=crop" alt="موجة">
+      <div class="meta"><div><div class="title">موجة</div><div class="tag">بحر</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f1" data-fdelay="1" data-title="شارع قديم" data-src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=60&w=800&auto=format&fit=crop" alt="شارع">
+      <div class="meta"><div><div class="title">شارع قديم</div><div class="tag">حياة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f2" data-fdelay="2" data-title="سماء وغيوم" data-src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1462331940025-496dfbfc7564?q=60&w=800&auto=format&fit=crop" alt="سماء">
+      <div class="meta"><div><div class="title">سماء وغيوم</div><div class="tag">طبيعة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f3" data-fdelay="3" data-title="زقاق" data-src="https://images.unsplash.com/photo-1494526585095-c41746248156?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1494526585095-c41746248156?q=60&w=800&auto=format&fit=crop" alt="زقاق">
+      <div class="meta"><div><div class="title">زقاق</div><div class="tag">تفاصيل</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f1" data-fdelay="4" data-title="حديقة" data-src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=60&w=800&auto=format&fit=crop" alt="حديقة">
+      <div class="meta"><div><div class="title">حديقة</div><div class="tag">خضرة</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+    <div class="card f2" data-fdelay="1" data-title="جسر" data-src="https://images.unsplash.com/photo-1470770903676-69b98201ea1c?q=80&w=1600&auto=format&fit=crop">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1470770903676-69b98201ea1c?q=60&w=800&auto=format&fit=crop" alt="جسر">
+      <div class="meta"><div><div class="title">جسر</div><div class="tag">منظر</div></div><div class="zoom">🔍</div></div>
+    </div>
+
+  </section>
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="nav-side left" id="prevBtn" title="السابق">‹</div>
+  <div class="inner" role="dialog" aria-modal="true">
+    <img id="lightboxImg" src="" alt="">
+    <div class="info">
+      <div id="lightboxTitle">عنوان الصورة</div>
+      <div style="display:flex;gap:8px">
+        <button class="icon" id="downloadBtn" title="تحميل الصورة">⬇</button>
+        <button class="icon" id="closeBtn" title="إغلاق">✕</button>
+      </div>
+    </div>
+  </div>
+  <div class="nav-side right" id="nextBtn" title="التالي">›</div>
+</div>
+
+<footer>© mjs — معرض الصور. عدّل الروابط كما تريد.</footer>
+
+<script>
+  // عناصر رئيسية
+  const gallery = document.getElementById('gallery');
+  const cards = Array.from(document.querySelectorAll('.card'));
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxTitle = document.getElementById('lightboxTitle');
+  const closeBtn = document.getElementById('closeBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  let currentIndex = 0;
+
+  // إفتح الصورة في لايت بوكس
+  function openLightbox(idx){
+    const card = cards[idx];
+    const src = card.dataset.src || card.querySelector('img').src;
+    const title = card.dataset.title || card.querySelector('img').alt || '';
+    lightboxImg.src = src;
+    lightboxTitle.textContent = title;
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden','false');
+    currentIndex = idx;
+  }
+
+  function closeLightbox(){
+    lightbox.classList.remove('open');
+    lightbox.setAttribute('aria-hidden','true');
+    lightboxImg.src = '';
+  }
+
+  // ربط النقر على الكارد
+  cards.forEach((c, i) => {
+    c.addEventListener('click', (e) => {
+      openLightbox(i);
+    });
+    // خلي الحركة (float) تعمل على الكارد نفسه للحصول على تأثير متزامن
+    // نستخدم data-fdelay لفصل بداية الحركة (لو حبيت تعديل لاحقاً)
+    const delay = c.dataset.fdelay || '1';
+    const cls = c.classList.contains('f1') ? 'f1' : (c.classList.contains('f2') ? 'f2' : 'f3');
+    c.style.animationDelay = (parseFloat(delay) * 0.5) + 's';
+  });
+
+  // أزرار التنقل داخل اللايتبوكس
+  prevBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+    openLightbox(currentIndex);
+  });
+  nextBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex + 1) % cards.length;
+    openLightbox(currentIndex);
+  });
+
+  // إغلاق وتنزيل
+  closeBtn.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+  downloadBtn.addEventListener('click', () => {
+    const url = lightboxImg.src;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (lightboxTitle.textContent || 'image') + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!lightbox.classList.contains('open')) return;
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') prevBtn.click();
+    if (e.key === 'ArrowRight') nextBtn.click();
+  });
+
+  // Shuffle gallery (يعيد ترتيب العناصر بصريًا)
+  function shuffleGallery(){
+    const arr = Array.from(cards);
+    arr.sort(()=> Math.random()-0.5);
+    gallery.innerHTML = '';
+    arr.forEach(c => gallery.appendChild(c));
+  }
+
+  // Gold filter — يضيف تدرج ذهبي فوق الصور (باستخدام فلتر CSS)
+  function applyGoldFilter(){
+    document.querySelectorAll('.card img').forEach(img=>{
+      img.style.filter = 'sepia(0.25) contrast(1.03) saturate(1.2)';
+      img.style.mixBlendMode = 'overlay';
+    });
+  }
+  function removeFilters(){
+    document.querySelectorAll('.card img').forEach(img=>{
+      img.style.filter = '';
+      img.style.mixBlendMode = '';
+    });
+  }
+
+  // -------- Carousel controls (تشغيل/إيقاف) ----------
+  const carousel = document.getElementById('carousel');
+  let carouselRunning = true;
+  function toggleAuto(){
+    if(carouselRunning){
+      carousel.style.animationPlayState = 'paused';
+      carouselRunning = false;
+    } else {
+      carousel.style.animationPlayState = 'running';
+      carouselRunning = true;
+    }
+  }
+
+  // عند تحميل الصفحة: نوسّع عرض الكاروسيل لضمان حلقة سلسة
+  window.addEventListener('load', () => {
+    // duplicate children to ensure >100% width for smooth scroll
+    const items = Array.from(carousel.children);
+    items.forEach(node => {
+      const clone = node.cloneNode(true);
+      carousel.appendChild(clone);
+    });
+
+    // إضافة قابلية السحب على الكاروسيل (لمس وسحب)
+    let isDown=false, startX, scrollLeft;
+    const wrap = document.getElementById('carouselWrap');
+    wrap.addEventListener('mousedown', (e)=>{ isDown=true; startX=e.pageX-wrap.offsetLeft; wrap.classList.add('active'); carousel.style.animationPlayState='paused'; });
+    wrap.addEventListener('mouseup', ()=>{ isDown=false; wrap.classList.remove('active'); if(carouselRunning) carousel.style.animationPlayState='running'; });
+    wrap.addEventListener('mousemove', (e)=>{ if(!isDown) return; e.preventDefault(); const x=e.pageX-wrap.offsetLeft; const walk=(x-startX)*1; carousel.scrollLeft -= walk; startX=x; });
+    // لمسات الهواتف
+    let touchStartX=0;
+    wrap.addEventListener('touchstart', (e)=>{ touchStartX = e.touches[0].clientX; carousel.style.animationPlayState='paused'; });
+    wrap.addEventListener('touchend', ()=>{ if(carouselRunning) carousel.style.animationPlayState='running'; });
+    wrap.addEventListener('touchmove', (e)=>{ const tx = e.touches[0].clientX; const diff = tx - touchStartX; carousel.scrollLeft -= diff; touchStartX = tx; });
+  });
+
+  // تحسين أداء: تأكد أن data-src موجودة للصورة الكبيرة
+  document.querySelectorAll('.card').forEach(c=>{
+    const img = c.querySelector('img');
+    if(!c.dataset.src) c.dataset.src = img.src;
+  });
+
+  // (اختياري) إذا حبيت أن الصور تتحرك أيضاً عند التمرير — بارالاكس بسيط:
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    document.querySelectorAll('.card').forEach((c, i) => {
+      const speed = (i % 5) * 0.02; // تباين بسيط بالسرعة
+      c.style.transform = translateY(${Math.min(12, y * speed)}px);
+    });
+  });
+
+</script>
+</body>
+</html>
